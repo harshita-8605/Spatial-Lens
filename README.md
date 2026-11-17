@@ -106,6 +106,18 @@ pip install -r requirements.txt
 python main.py
 ```
 
+## Deploy the browser experience to Vercel
+
+The original desktop demo requires a local webcam and OpenCV window, so it cannot run directly on Vercel. This repository also includes a static browser version (`index.html`, `app.js`, and `styles.css`) that uses the browser camera and MediaPipe hand tracking.
+
+1. Push the repository to GitHub.
+2. Import `Anime-Portal` in the Vercel dashboard.
+3. Leave the framework preset as **Other**.
+4. Leave the build command empty and set the output directory to `.` if prompted.
+5. Deploy.
+
+Vercel deployments use HTTPS, which is required by browsers for camera access.
+
 ## Controls
 
 | Key | Action |

@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#09090b" />
+    <title>AR Anime Portal</title>
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <main class="app-shell">
+      <header class="topbar">
+        <div>
+          <p class="eyebrow">AR EXPERIMENT</p>
+          <h1>Anime Portal</h1>
+        </div>
+        <span id="status" class="status" data-state="loading">Loading model</span>
+      </header>
+
+      <section class="stage">
+        <video id="webcam" playsinline muted></video>
+        <canvas id="output"></canvas>
+        <div id="start-overlay" class="start-overlay">
+          <button id="start-button" type="button">
+            <span class="button-icon" aria-hidden="true">▶</span>
+            Start camera
+          </button>
+          <p>Camera access is processed privately in your browser.</p>
+        </div>
+      </section>
+
+      <nav class="mode-picker" aria-label="Effect mode">
+        <button type="button" data-mode="idle">Idle</button>
+        <button type="button" data-mode="portal" class="active">Portal</button>
+        <button type="button" data-mode="fullscreen">Fullscreen</button>
+      </nav>
+    </main>
+
+    <script type="module" src="/app.js"></script>
+  </body>
+</html>

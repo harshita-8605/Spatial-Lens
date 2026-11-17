@@ -1,0 +1,14 @@
+{
+  "name": "ar-anime-portal",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build && cp hand_landmarker.task dist/hand_landmarker.task && cp -R node_modules/@mediapipe/tasks-vision/wasm dist/wasm",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@mediapipe/tasks-vision": "1.2.3",
+    "vite": "7.1.12"
+  }
+}
