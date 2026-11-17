@@ -1,4 +1,4 @@
-# AR Anime Portal
+# Spatial Lens
 
 A real-time webcam application that turns a live camera feed into an anime-style AR experience. The app detects two hands, creates a portal-like mask from their geometry, and composites a stylized anime version of the video inside that region.
 
@@ -70,7 +70,7 @@ This is a lightweight stylization approach rather than a full neural-network fac
 ## Project structure
 
 ```text
-ar-anime-portal/
+spatial-lens/
 ├── main.py                 # Main app loop and state handling
 ├── perception.py           # MediaPipe hand detection / geometry logic
 ├── anime_engine.py         # Anime stylization engine
@@ -111,7 +111,7 @@ python main.py
 The original desktop demo requires a local webcam and OpenCV window, so it cannot run directly on Vercel. This repository also includes a static browser version (`index.html`, `app.js`, and `styles.css`) that uses the browser camera and MediaPipe hand tracking.
 
 1. Push the repository to GitHub.
-2. Import `Anime-Portal` in the Vercel dashboard.
+2. Import `Spatial-Lens` in the Vercel dashboard.
 3. Leave the framework preset as **Other**.
 4. Leave the build command empty and set the output directory to `.` if prompted.
 5. Deploy.
@@ -133,7 +133,7 @@ Vercel deployments use HTTPS, which is required by browsers for camera access.
 2. Allow webcam access.
 3. Show both hands in frame.
 4. Position your hands to form the portal region.
-5. Press `p` to activate the AR anime portal.
+5. Press `p` to activate the Spatial Lens portal.
 6. Press `f` for full-screen stylization.
 7. Press `i` to return to the normal camera view.
 
@@ -155,4 +155,4 @@ Vercel deployments use HTTPS, which is required by browsers for camera access.
 
 ## Summary
 
-This project is a compact AR anime prototype that combines real-time hand tracking, stylized image processing, and compositing. It is designed to feel like a live "anime portal" overlay created directly from a webcam feed, and it is a good foundation for further experimentation with AR filters, gesture controls, and more advanced stylization models.
+This project is a compact spatial AR prototype that combines real-time hand tracking, stylized image processing, and compositing. It is designed to feel like a live Spatial Lens overlay created directly from a webcam feed, and it is a good foundation for further experimentation with AR filters, gesture controls, and more advanced stylization models.

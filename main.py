@@ -21,7 +21,7 @@ def main():
     # States: "IDLE", "PORTAL", "FULLSCREEN"
     current_state = "PORTAL" # Defaulting to PORTAL so you can test the tracking right away
     
-    print("🚀 AR Anime Portal Initialized!")
+    print("🚀 Spatial Lens Initialized!")
     print("Controls:")
     print("  Press 'p' - Toggle Portal Mode (Gestures)")
     print("  Press 'f' - Toggle Fullscreen Anime Mode")
@@ -75,7 +75,7 @@ def main():
         # ---------------------------------------------------------
 
         # Display the resulting frame
-        cv2.imshow('AR Anime Portal', display_frame)
+        cv2.imshow('Spatial Lens', display_frame)
 
         # 4. Asynchronous Keystroke Listener
         key = cv2.waitKey(1) & 0xFF
