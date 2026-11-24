@@ -10,6 +10,9 @@ This project follows a lightweight pipeline:
 - Anime processing: OpenCV-based comic/anime stylization
 - Compositing: mask-based blending back into the original frame
 
+  ### Try here
+  https://anime-portal-five.vercel.app
+
 ## High-Level Architecture
 
 ```mermaid
