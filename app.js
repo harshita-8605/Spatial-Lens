@@ -2,6 +2,9 @@ import {
   FilesetResolver,
   HandLandmarker,
 } from "@mediapipe/tasks-vision";
+import { inject } from "@vercel/analytics";
+
+inject();
 
 const video = document.querySelector("#webcam");
 const canvas = document.querySelector("#output");

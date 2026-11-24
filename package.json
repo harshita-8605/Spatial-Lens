@@ -9,6 +9,7 @@
   },
   "dependencies": {
     "@mediapipe/tasks-vision": "1.2.3",
+    "@vercel/analytics": "^2.0.1",
     "vite": "7.1.12"
   }
 }

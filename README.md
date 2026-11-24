@@ -120,6 +120,7 @@ The original desktop demo requires a local webcam and OpenCV window, so it canno
 5. Deploy.
 
 Vercel deployments use HTTPS, which is required by browsers for camera access.
+Web Analytics is integrated through `@vercel/analytics`; enable it from the project's **Analytics** page in Vercel, then deploy and visit the site to start collecting page views.
 
 ## Controls
 
