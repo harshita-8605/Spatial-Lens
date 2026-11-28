@@ -14,7 +14,7 @@
           <p class="eyebrow">AR EXPERIMENT</p>
           <h1>Spatial Lens</h1>
         </div>
-        <span id="status" class="status" data-state="loading">Loading model</span>
+        <span id="status" class="status" data-state="ready">Python/OpenCV API</span>
       </header>
 
       <section class="stage">
@@ -25,7 +25,7 @@
             <span class="button-icon" aria-hidden="true">▶</span>
             Start camera
           </button>
-          <p>Camera access is processed privately in your browser.</p>
+          <p>Python/OpenCV processes reduced-size frames; JavaScript is the local fallback.</p>
         </div>
       </section>
 
@@ -34,6 +34,9 @@
         <button type="button" data-mode="portal" class="active">Portal</button>
         <button type="button" data-mode="fullscreen">Fullscreen</button>
       </nav>
+      <div class="api-controls">
+        <button id="retry-api" type="button" hidden>Retry Python API</button>
+      </div>
     </main>
 
     <script type="module" src="/app.js"></script>

@@ -101,6 +101,7 @@ def main():
     # Cleanup
     cap.release()
     cv2.destroyAllWindows()
+    tracker.close()
 
 if __name__ == "__main__":
     main()
