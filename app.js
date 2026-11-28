@@ -11,8 +11,6 @@ const canvas = document.querySelector("#output");
 const ctx = canvas.getContext("2d", { willReadFrequently: true });
 const startButton = document.querySelector("#start-button");
 const startOverlay = document.querySelector("#start-overlay");
-const status = document.querySelector("#status");
-const retryButton = document.querySelector("#retry-api");
 const modeButtons = document.querySelectorAll("[data-mode]");
 
 const API_FRAME_INTERVAL_MS = 400;
@@ -38,11 +36,6 @@ const captureCtx = captureCanvas.getContext("2d");
 const animeCanvas = document.createElement("canvas");
 const animeCtx = animeCanvas.getContext("2d", { willReadFrequently: true });
 
-function setStatus(message, state = "ready") {
-  status.textContent = message;
-  status.dataset.state = state;
-}
-
 async function loadModel() {
   try {
     const vision = await FilesetResolver.forVisionTasks("/wasm");
@@ -60,9 +53,6 @@ async function loadModel() {
   } catch (error) {
     console.error("Could not load the JavaScript fallback hand model:", error);
     handModelFailed = true;
-    if (backend === "javascript") {
-      setStatus("Fallback hand model unavailable", "error");
-    }
   }
 }
 
@@ -168,29 +158,12 @@ function applyPortal(corners) {
 function switchToFallback(reason) {
   if (backend === "javascript") return;
   backend = "javascript";
+  console.info(`Using JavaScript fallback: ${reason}`);
   previousCorners = null;
   if (apiFrame) {
     apiFrame.close();
     apiFrame = null;
   }
-  retryButton.hidden = false;
-  const modelWarning = !handLandmarker && mode === "portal"
-    ? " — hand model unavailable"
-    : "";
-  setStatus(`JavaScript fallback (${reason})${modelWarning}`, "error");
-}
-
-function resetToPython() {
-  backend = "python";
-  apiSlowStreak = 0;
-  lastApiRequest = 0;
-  previousCorners = null;
-  if (apiFrame) {
-    apiFrame.close();
-    apiFrame = null;
-  }
-  retryButton.hidden = true;
-  setStatus("Python/OpenCV API", "ready");
 }
 
 function captureFrame() {
@@ -228,8 +201,6 @@ async function processApiFrame() {
   if (mode === "portal" && !handLandmarker) {
     if (handModelFailed) {
       switchToFallback("hand model unavailable");
-    } else {
-      setStatus("Loading MediaPipe hand model", "loading");
     }
     return;
   }
@@ -282,18 +253,15 @@ async function processApiFrame() {
         apiSlowStreak += 1;
         if (apiSlowStreak >= 2) {
           switchToFallback("API latency");
-        } else {
-          setStatus("Python API slow (1/2)", "error");
         }
       } else {
         apiSlowStreak = 0;
-        setStatus("Python/OpenCV API", "ready");
       }
     } else {
       image.close();
     }
   } catch (error) {
-    console.error("Python/OpenCV API request failed:", error);
+    console.error("Frame processing request failed:", error);
     if (backend === "python") {
       switchToFallback(error.name === "AbortError" ? "API timeout" : "API unavailable");
     }
@@ -317,7 +285,6 @@ async function startCamera() {
     requestAnimationFrame(render);
   } catch (error) {
     console.error(error);
-    setStatus("Camera blocked", "error");
     startButton.disabled = false;
   }
 }
@@ -386,7 +353,6 @@ function render(timestamp) {
 }
 
 startButton.addEventListener("click", startCamera);
-retryButton.addEventListener("click", resetToPython);
 
 modeButtons.forEach((button) => {
   button.addEventListener("click", () => {
@@ -397,9 +363,6 @@ modeButtons.forEach((button) => {
     if (apiFrame) {
       apiFrame.close();
       apiFrame = null;
-    }
-    if (backend === "python") {
-      setStatus(mode === "idle" ? "Python/OpenCV idle" : "Python/OpenCV API", "ready");
     }
     modeButtons.forEach((item) => item.classList.toggle("active", item === button));
   });
