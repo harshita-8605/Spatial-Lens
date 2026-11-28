@@ -4,7 +4,7 @@
   "cleanUrls": true,
   "functions": {
     "api/**/*.py": {
-      "excludeFiles": "{animegan.onnx,face_paint_512_v2.pt,hand_landmarker.task,ARvenv/**,node_modules/**,dist/**,**/cv2/data/**,**/cv2/samples/**,**/numpy/**/tests/**,**/numpy/f2py/**,**/numpy/typing/**,**/numpy/testing/**,**/numpy/doc/**,**/numpy/fft/**,**/numpy/ma/**,**/numpy/polynomial/**,**/numpy/random/**}"
+      "excludeFiles": "{animegan.onnx,face_paint_512_v2.pt,hand_landmarker.task,ARvenv/**,node_modules/**,dist/**,**/cv2/{data,samples}/**,**/numpy/**/tests/**,**/numpy/{f2py,typing,testing,doc,fft,ma,polynomial,random}/**}"
     }
   },
   "headers": [
