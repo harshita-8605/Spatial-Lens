@@ -2,6 +2,11 @@
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
   "cleanUrls": true,
+  "functions": {
+    "api/**/*.py": {
+      "excludeFiles": "{animegan.onnx,face_paint_512_v2.pt,ARvenv/**,node_modules/**,dist/**}"
+    }
+  },
   "headers": [
     {
       "source": "/(.*)",

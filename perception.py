@@ -1,3 +1,5 @@
+from pathlib import Path
+
 import cv2
 import mediapipe as mp
 import numpy as np
@@ -5,8 +7,10 @@ from mediapipe.tasks import python
 from mediapipe.tasks.python import vision
 
 class HandTracker:
-    def __init__(self):
-        base_options = python.BaseOptions(model_asset_path='hand_landmarker.task')
+    def __init__(self, model_asset_path=None):
+        if model_asset_path is None:
+            model_asset_path = Path(__file__).with_name("hand_landmarker.task")
+        base_options = python.BaseOptions(model_asset_path=str(model_asset_path))
         options = vision.HandLandmarkerOptions(
             base_options=base_options,
             num_hands=2,
@@ -20,7 +24,10 @@ class HandTracker:
         self.smoothing_factor = 0.65  # Smooth tracking coefficient
         self.missing_frames = 0 
 
-    def get_portal_corners(self, frame):
+    def close(self):
+        self.detector.close()
+
+    def get_portal_corners(self, frame, retain_missing=True):
         h, w, _ = frame.shape
         rgb_frame = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
         mp_image = mp.Image(image_format=mp.ImageFormat.SRGB, data=rgb_frame)
@@ -28,6 +35,10 @@ class HandTracker:
 
         # CHECK 1: Are hands missing?
         if not results.hand_landmarks or len(results.hand_landmarks) < 2:
+            if not retain_missing:
+                self.prev_corners = None
+                self.missing_frames = 0
+                return None
             self.missing_frames += 1
             if self.missing_frames > 5:
                 self.prev_corners = None
