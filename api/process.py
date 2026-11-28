@@ -1,7 +1,4 @@
-import atexit
 import json
-import threading
-from pathlib import Path
 
 import cv2
 import numpy as np
@@ -11,7 +8,6 @@ from fastapi.responses import Response
 
 from anime_engine import AnimeEngine
 from compositor import Compositor
-from perception import HandTracker
 
 
 MAX_BODY_BYTES = 2 * 1024 * 1024
@@ -20,19 +16,19 @@ MAX_FRAME_PIXELS = 640 * 480
 JPEG_QUALITY = 78
 
 app = FastAPI(title="Spatial Lens OpenCV API")
-_pipeline_lock = threading.Lock()
-_tracker = None
 _anime = AnimeEngine()
 _compositor = Compositor()
 
 
-def _decode_previous_corners(header_value, width, height):
+def _decode_portal_corners(header_value, width, height):
     if not header_value:
         return None
     if len(header_value) > 512:
         raise HTTPException(status_code=400, detail="Invalid tracking state")
     try:
         corners = json.loads(header_value)
+        if corners is None:
+            return None
         if (
             not isinstance(corners, list)
             or len(corners) != 4
@@ -53,32 +49,10 @@ def _decode_previous_corners(header_value, width, height):
         raise HTTPException(status_code=400, detail="Invalid tracking state") from None
 
 
-def _get_tracker():
-    global _tracker
-    if _tracker is None:
-        model_path = Path(__file__).resolve().parents[1] / "hand_landmarker.task"
-        if not model_path.is_file():
-            raise RuntimeError("The hand landmark model is missing from the deployment")
-        _tracker = HandTracker(model_asset_path=str(model_path))
-    return _tracker
-
-
-def _close_tracker():
-    if _tracker is not None:
-        _tracker.close()
-
-
-atexit.register(_close_tracker)
-
-
 def _process_decoded_frame(frame, mode, previous_corners):
     corners = None
     if mode == "portal":
-        with _pipeline_lock:
-            tracker = _get_tracker()
-            tracker.prev_corners = previous_corners
-            tracker.missing_frames = 0
-            corners = tracker.get_portal_corners(frame, retain_missing=False)
+        corners = previous_corners
 
     if mode == "fullscreen":
         output = _anime.process_frame(frame)
@@ -123,10 +97,7 @@ def _process_decoded_frame(frame, mode, previous_corners):
     if not encoded:
         raise HTTPException(status_code=500, detail="Could not encode processed frame")
 
-    headers = {}
-    if mode == "portal":
-        headers["X-Portal-Corners"] = json.dumps(corners, separators=(",", ":")) if corners else "null"
-    return Response(content=buffer.tobytes(), media_type="image/jpeg", headers=headers)
+    return Response(content=buffer.tobytes(), media_type="image/jpeg")
 
 
 @app.get("/")
@@ -170,7 +141,7 @@ async def process_frame(request: Request):
 
     previous_corners = None
     if mode == "portal":
-        previous_corners = _decode_previous_corners(
-            request.headers.get("x-previous-corners"), width, height
+        previous_corners = _decode_portal_corners(
+            request.headers.get("x-portal-corners"), width, height
         )
     return await run_in_threadpool(_process_decoded_frame, frame, mode, previous_corners)

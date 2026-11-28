@@ -1,4 +1,4 @@
 fastapi==0.117.1
 mediapipe==0.10.30
-numpy==2.5.2
-opencv-python-headless==5.0.0.93
+numpy==2.2.6
+opencv-python-headless==4.11.0.86

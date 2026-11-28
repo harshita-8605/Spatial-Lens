@@ -1,7 +1,6 @@
 import asyncio
 import json
 import unittest
-from unittest.mock import patch
 
 import cv2
 import numpy as np
@@ -92,7 +91,7 @@ class ProcessFrameTests(unittest.TestCase):
                         **{
                             "content-type": "image/jpeg",
                             "x-mode": "portal",
-                            "x-previous-corners": json.dumps([[9999, 0]] * 4),
+                            "x-portal-corners": json.dumps([[9999, 0]] * 4),
                         },
                     )
                 )
@@ -100,32 +99,43 @@ class ProcessFrameTests(unittest.TestCase):
 
         self.assertEqual(raised.exception.status_code, 400)
 
-    def test_portal_uses_python_pipeline_and_returns_corners(self):
+    def test_portal_runs_python_opencv_with_browser_corners(self):
         corners = [[4, 4], [4, 40], [60, 40], [60, 4]]
-
-        class FakeTracker:
-            def get_portal_corners(self, frame, retain_missing):
-                self.retain_missing = retain_missing
-                return corners
-
-        tracker = FakeTracker()
-        with patch.object(index, "_get_tracker", return_value=tracker):
-            response = asyncio.run(
-                index.process_frame(
-                    make_request(
-                        make_jpeg(),
-                        **{"content-type": "image/jpeg", "x-mode": "portal"},
-                    )
+        response = asyncio.run(
+            index.process_frame(
+                make_request(
+                    make_jpeg(),
+                    **{
+                        "content-type": "image/jpeg",
+                        "x-mode": "portal",
+                        "x-portal-corners": json.dumps(corners),
+                    },
                 )
             )
+        )
 
-        self.assertEqual(response.headers["x-portal-corners"], json.dumps(corners, separators=(",", ":")))
-        self.assertFalse(tracker.retain_missing)
+        self.assertEqual(response.media_type, "image/jpeg")
         self.assertIsNotNone(
             cv2.imdecode(
                 np.frombuffer(response.body, dtype=np.uint8), cv2.IMREAD_COLOR
             )
         )
+
+    def test_portal_accepts_no_detected_hands(self):
+        response = asyncio.run(
+            index.process_frame(
+                make_request(
+                    make_jpeg(),
+                    **{
+                        "content-type": "image/jpeg",
+                        "x-mode": "portal",
+                        "x-portal-corners": "null",
+                    },
+                )
+            )
+        )
+
+        self.assertEqual(response.media_type, "image/jpeg")
 
 
 if __name__ == "__main__":

@@ -22,6 +22,7 @@ const MAX_API_FRAME_BYTES = 2 * 1024 * 1024;
 const MAX_API_FRAME_PIXELS = 640 * 480;
 
 let handLandmarker;
+let handModelFailed = false;
 let mode = "portal";
 let backend = "python";
 let previousCorners = null;
@@ -58,6 +59,7 @@ async function loadModel() {
     });
   } catch (error) {
     console.error("Could not load the JavaScript fallback hand model:", error);
+    handModelFailed = true;
     if (backend === "javascript") {
       setStatus("Fallback hand model unavailable", "error");
     }
@@ -223,6 +225,14 @@ function captureFrame() {
 
 async function processApiFrame() {
   if (apiInFlight || backend !== "python" || mode === "idle") return;
+  if (mode === "portal" && !handLandmarker) {
+    if (handModelFailed) {
+      switchToFallback("hand model unavailable");
+    } else {
+      setStatus("Loading MediaPipe hand model", "loading");
+    }
+    return;
+  }
   apiInFlight = true;
   const requestMode = mode;
   const startedAt = performance.now();
@@ -235,9 +245,16 @@ async function processApiFrame() {
       "Content-Type": "image/jpeg",
       "X-Mode": requestMode,
     };
-    if (requestMode === "portal" && previousCorners) {
-      headers["X-Previous-Corners"] = JSON.stringify(
-        previousCorners.map(({ x, y }) => [x, y]),
+    if (requestMode === "portal") {
+      const result = handLandmarker.detectForVideo(video, performance.now());
+      const corners = getPortalCorners(
+        result.landmarks,
+        captureCanvas.width,
+        captureCanvas.height,
+      );
+      previousCorners = corners;
+      headers["X-Portal-Corners"] = JSON.stringify(
+        corners?.map(({ x, y }) => [x, y]) ?? null,
       );
     }
 
@@ -261,12 +278,6 @@ async function processApiFrame() {
       if (apiFrame) apiFrame.close();
       apiFrame = image;
       ctx.drawImage(apiFrame, 0, 0, canvas.width, canvas.height);
-      if (requestMode === "portal") {
-        const responseCorners = response.headers.get("X-Portal-Corners");
-        previousCorners = responseCorners
-          ? JSON.parse(responseCorners)?.map(([x, y]) => ({ x, y })) ?? null
-          : null;
-      }
       if (elapsed > API_SLOW_THRESHOLD_MS) {
         apiSlowStreak += 1;
         if (apiSlowStreak >= 2) {

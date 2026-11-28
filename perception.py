@@ -27,7 +27,7 @@ class HandTracker:
     def close(self):
         self.detector.close()
 
-    def get_portal_corners(self, frame, retain_missing=True):
+    def get_portal_corners(self, frame):
         h, w, _ = frame.shape
         rgb_frame = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
         mp_image = mp.Image(image_format=mp.ImageFormat.SRGB, data=rgb_frame)
@@ -35,10 +35,6 @@ class HandTracker:
 
         # CHECK 1: Are hands missing?
         if not results.hand_landmarks or len(results.hand_landmarks) < 2:
-            if not retain_missing:
-                self.prev_corners = None
-                self.missing_frames = 0
-                return None
             self.missing_frames += 1
             if self.missing_frames > 5:
                 self.prev_corners = None

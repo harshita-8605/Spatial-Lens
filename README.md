@@ -1,6 +1,6 @@
 # Spatial Lens
 
-A webcam application that turns a camera feed into an anime-style AR experience. Its Python implementation uses MediaPipe and OpenCV for hand tracking, stylization, and compositing. The Vercel browser app sends reduced-size camera frames to that Python API; a JavaScript implementation remains available as an automatic local fallback.
+A webcam application that turns a camera feed into an anime-style AR experience. The local Python desktop app uses MediaPipe and OpenCV for hand tracking, stylization, and compositing. On Vercel, browser MediaPipe supplies hand landmarks while the Python API performs the OpenCV stylization and compositing; a JavaScript implementation remains available as an automatic local fallback.
 
 This project follows a lightweight pipeline:
 
@@ -17,15 +17,15 @@ https://anime-portal-five.vercel.app
 
 ```mermaid
 flowchart LR
-    A[Browser webcam] --> B[Compressed JPEG frame]
-    B --> C[FastAPI on Vercel]
-    C --> D[Python MediaPipe hand tracking]
-    C --> E[OpenCV stylization]
-    D --> F[OpenCV compositing]
-    E --> F
+    A[Browser webcam] --> B[Browser MediaPipe hand landmarks]
+    A --> C[Compressed JPEG frame]
+    B --> D[Four portal corners]
+    C --> E[FastAPI on Vercel]
+    D --> E
+    E --> F[Python OpenCV stylization and compositing]
     F --> G[Processed JPEG]
     G --> H[Browser canvas]
-    C -. API error or sustained latency .-> I[JavaScript fallback]
+    E -. API error or sustained latency .-> I[JavaScript fallback]
     A --> I
 ```
 
@@ -48,9 +48,9 @@ The Python processing pipeline is organized around these components:
 - `perception.py` — MediaPipe hand tracking and portal corner extraction
 - `anime_engine.py` — stylization pipeline using OpenCV filters
 - `compositor.py` — mask blending and polygon border rendering
-- `api/process.py` — Vercel FastAPI endpoint that runs the Python pipeline for browser-submitted frames
+- `api/process.py` — Vercel FastAPI endpoint that runs OpenCV stylization and compositing for browser-submitted frames
 
-The Vercel frontend keeps camera access in the browser, sends one reduced JPEG frame at a time to the Python API, and displays the returned OpenCV image. The original JavaScript tracking and stylization code is retained only as an automatic client-side fallback.
+The Vercel frontend keeps camera access and MediaPipe hand detection in the browser, sends one reduced JPEG frame plus the detected portal corners at a time to the Python API, and displays the returned OpenCV image. This keeps the serverless Python bundle small and avoids slow server-side hand-model initialization. The original JavaScript stylization/compositing path remains as an automatic client-side fallback.
 
 ## Key features
 
@@ -83,7 +83,7 @@ This is a lightweight stylization approach rather than a full neural-network fac
 spatial-lens/
 ├── api/
 │   └── process.py           # Vercel FastAPI frame-processing endpoint
-├── app.js                   # Browser camera UI and JavaScript fallback
+├── app.js                   # Browser camera, MediaPipe, and JavaScript fallback
 ├── index.html               # Browser application
 ├── main.py                 # Main app loop and state handling
 ├── perception.py           # MediaPipe hand detection / geometry logic
@@ -94,6 +94,7 @@ spatial-lens/
 ├── package-lock.json
 ├── requirements.txt        # Python dependencies
 ├── pyproject.toml          # Python runtime version
+├── uv.lock                 # Locked serverless dependencies
 ├── animegan.onnx           # Extra model asset in the repo
 ├── face_paint_512_v2.pt    # Extra model asset in the repo
 ├── styles.css              # Browser UI styling
@@ -126,13 +127,13 @@ python main.py
 
 ## Deploy the Python/OpenCV browser experience to Vercel
 
-The desktop demo (`main.py`) opens a local webcam and an OpenCV GUI window, so it cannot run directly on Vercel. The Vercel deployment instead serves the browser UI and a Python FastAPI function at `/api/process`. The browser captures the camera locally, downsizes and JPEG-compresses each frame, and the Python function uses the repository's `HandTracker`, `AnimeEngine`, and `Compositor` to return a processed JPEG. No camera stream is opened on the server and no `cv2.imshow()` call is used by the API.
+The desktop demo (`main.py`) opens a local webcam and an OpenCV GUI window, so it cannot run directly on Vercel. The Vercel deployment instead serves the browser UI and a Python FastAPI function at `/api/process`. The browser captures the camera locally, runs MediaPipe hand detection, downsizes and JPEG-compresses each frame, and sends the detected portal corners. The Python function uses the repository's `AnimeEngine` and `Compositor` to return a processed JPEG. No camera stream is opened on the server and no `cv2.imshow()` call is used by the API. Python MediaPipe remains part of the local desktop app but is intentionally not installed in the Vercel function; the browser's MediaPipe runtime is already present for the UI and fallback.
 
 The project is configured for the free Vercel Hobby plan; it does not require a paid plan, paid add-on, or external paid hosting. The existing JavaScript/MediaPipe canvas pipeline stays in the browser as a fallback. The UI switches to it if an API call fails or times out, or after two consecutive API frame requests take more than 1.5 seconds. The Retry Python API button attempts to switch back.
 
-Vercel Hobby is free but has usage limits; exceeding a limit can pause service until it resets. Python Functions have a 300-second maximum duration, a standard 500 MB uncompressed bundle limit, and a 4.5 MB request/response payload limit. The API applies stricter frame limits (2 MB, at most 307,200 pixels, and no dimension over 640 pixels), excludes unused model weights from its bundle, and receives frames sequentially at a best-effort interval. These are safeguards, not a promise of desktop-like real-time FPS. Slow serverless processing automatically uses the browser fallback.
+Vercel Hobby is free but has usage limits; exceeding a limit can pause service until it resets. This project caps requests at 2 MB, frames at 307,200 pixels with no dimension over 640 pixels, and sends frames sequentially at a best-effort interval. The Vercel preview reported a 250 MB function packaging cap; the lean Python API dependencies measure about 209 MB locally, and unused models plus Python MediaPipe are excluded from that function. Exact deployed bundle size can vary. These safeguards do not promise desktop-like real-time FPS; slow serverless processing automatically uses the browser fallback.
 
-To deploy, import this repository into Vercel and keep the Hobby plan. `vercel.json` builds the Vite frontend into `dist` while Vercel discovers the Python function under `api/`; `requirements.txt` contains only the API and image-processing runtime dependencies. Vercel deployments use HTTPS, which is required for browser camera access. Web Analytics is integrated through `@vercel/analytics`; it is optional and is not required for the OpenCV API.
+To deploy, import this repository into Vercel and keep the Hobby plan. `vercel.json` builds the Vite frontend into `dist` while Vercel discovers the Python function under `api/`. Vercel uses the lean pinned API dependencies in `pyproject.toml` and `uv.lock`; `requirements.txt` also includes MediaPipe for running the local Python desktop app. Vercel deployments use HTTPS, which is required for browser camera access. Web Analytics is integrated through `@vercel/analytics`; it is optional and is not required for the OpenCV API.
 
 For local development of both the Vite frontend and Python Function, use the Vercel CLI with `vercel dev`. `npm run dev` alone serves the frontend but does not run the Python function, so API requests will use the JavaScript fallback.
 
